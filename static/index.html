@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dominions 6 Companion</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --surface-0:#141312; --surface-1:#1a1a19; --surface-2:#232220; --surface-3:#2c2b28;
+    --line:#38362f; --line-soft:#2a2926;
+    --text-primary:#f4f1e8; --text-secondary:#c3c2b7; --text-muted:#8a877c;
+    --accent:#c9a24b; --accent-soft:#8a6d2a;
+    --good:#4fbf7a; --warn:#c98500; --bad:#e66767;
+    /* categorical (dark steps) for nation coloring */
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500;
+    --s5:#d55181; --s6:#3aa33a; --s7:#9085e9; --s8:#e66767;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--surface-0);color:var(--text-primary);
+    font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  a{color:var(--accent)}
+  header{display:flex;align-items:center;gap:16px;padding:14px 22px;
+    background:linear-gradient(180deg,var(--surface-2),var(--surface-1));
+    border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  header h1{font-size:16px;margin:0;letter-spacing:.3px;font-weight:650;
+    display:flex;align-items:center;gap:10px}
+  .crest{width:26px;height:26px;border-radius:6px;background:
+    radial-gradient(circle at 50% 35%,var(--accent),var(--accent-soft));
+    display:inline-flex;align-items:center;justify-content:center;color:#1a1a19;font-weight:800}
+  .meta{display:flex;gap:20px;color:var(--text-secondary);font-size:12.5px;flex-wrap:wrap}
+  .meta b{color:var(--text-primary);font-weight:600}
+  .grow{flex:1}
+  button,select,input{font:inherit}
+  .btn{background:var(--surface-3);color:var(--text-primary);border:1px solid var(--line);
+    border-radius:8px;padding:6px 12px;cursor:pointer}
+  .btn:hover{border-color:var(--accent-soft)}
+  .btn.primary{background:var(--accent);color:#1a1a19;border-color:var(--accent);font-weight:600}
+  nav.tabs{display:flex;gap:4px;padding:0 22px;background:var(--surface-1);
+    border-bottom:1px solid var(--line);position:sticky;top:57px;z-index:19}
+  nav.tabs button{background:none;border:none;color:var(--text-secondary);
+    padding:12px 16px;cursor:pointer;border-bottom:2px solid transparent;font-weight:550}
+  nav.tabs button.active{color:var(--text-primary);border-bottom-color:var(--accent)}
+  main{padding:22px;max-width:1280px;margin:0 auto}
+  .view{display:none} .view.active{display:block}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+  .tile{background:var(--surface-1);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .tile .k{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--text-muted)}
+  .tile .v{font-size:26px;font-weight:680;margin-top:4px}
+  .tile .v.small{font-size:16px;font-weight:600}
+  .card{background:var(--surface-1);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;margin-bottom:16px}
+  .card h2{font-size:14px;margin:0 0 12px;letter-spacing:.3px;color:var(--text-primary);
+    display:flex;align-items:center;gap:8px}
+  .card h2 .sub{font-weight:400;color:var(--text-muted);font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line-soft)}
+  th{color:var(--text-muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;
+    position:sticky;top:0;background:var(--surface-1)}
+  tr:hover td{background:var(--surface-2)}
+  .scroll{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+  .badge{display:inline-block;background:var(--surface-3);border:1px solid var(--line);
+    border-radius:20px;padding:1px 9px;font-size:11px;margin:1px 2px;color:var(--text-secondary)}
+  .badge.cap{background:#22301f;border-color:#33502f;color:#9bd39b}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:middle}
+  .pill{padding:2px 8px;border-radius:6px;font-size:12px}
+  .pill.gain{background:#1c3524;color:#7fdca0} .pill.loss{background:#3a2020;color:#e79a9a}
+  .row{display:flex;gap:16px;flex-wrap:wrap}
+  .col{flex:1;min-width:280px}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .controls label{color:var(--text-muted);font-size:12px}
+  input[type=text],select{background:var(--surface-2);color:var(--text-primary);
+    border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+  .filters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .chip{background:var(--surface-2);border:1px solid var(--line);border-radius:20px;
+    padding:4px 11px;font-size:12px;cursor:pointer;color:var(--text-secondary);user-select:none}
+  .chip.on{background:#22301f;border-color:#4fbf7a;color:#bfeecb}
+  .muted{color:var(--text-muted)} .small{font-size:12px}
+  svg{display:block}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--text-secondary)}
+  .note{background:#241f16;border:1px solid #4a3c1e;color:#e4cf9a;border-radius:8px;
+    padding:10px 13px;font-size:12.5px;margin-bottom:16px}
+  .warn-box{background:#2a1a1a;border:1px solid #5a2d2d;color:#e7a9a9;border-radius:8px;
+    padding:10px 13px;font-size:12.5px;margin-bottom:14px}
+  .tag{font-size:11px;color:var(--text-muted);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+  .desc{white-space:pre-wrap;color:var(--text-secondary);font-size:12.5px}
+  .empty{color:var(--text-muted);padding:18px;text-align:center}
+  .prov-army{border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden;background:var(--surface-1)}
+  .prov-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface-2);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .prov-name{font-weight:600}
+  .cmd-row{padding:9px 14px;border-bottom:1px solid var(--line-soft)}
+  .cmd-row:last-child{border-bottom:none}
+  .cmd-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  .squads{display:flex;flex-wrap:wrap;gap:6px;padding-left:22px}
+  .squad{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+  .squad .cnt{color:var(--accent);font-weight:700}
+  .squad .mini{background:#22301f;border:1px solid #33502f;color:#9bd39b;border-radius:10px;padding:0 6px;font-size:10px}
+  #tooltip{position:fixed;pointer-events:none;background:var(--surface-3);border:1px solid var(--line);
+    border-radius:8px;padding:8px 10px;font-size:12px;z-index:50;display:none;max-width:260px;
+    box-shadow:0 6px 20px rgba(0,0,0,.5)}
+  img.uspr{height:24px;max-width:44px;object-fit:contain;object-position:center bottom;
+    image-rendering:pixelated;vertical-align:middle;flex:none;pointer-events:none}
+  .squad img.uspr{height:20px;max-width:36px}
+  /* lined-up unit sprites, like the game's army setup rows */
+  .uline{display:flex;align-items:flex-end;flex-wrap:wrap;row-gap:4px;padding:5px 6px 3px;
+    background:linear-gradient(180deg,transparent 62%,rgba(0,0,0,.28) 100%);
+    border-radius:6px;margin:3px 0 5px}
+  .uline img.uspr{height:26px;max-width:40px;margin-right:-7px;filter:drop-shadow(1px 2px 1px rgba(0,0,0,.55))}
+  .uline .ucnt{margin-left:14px;color:var(--text-secondary);font-size:11.5px;white-space:nowrap;align-self:center}
+  .uline .uof{margin-left:8px;color:var(--text-muted);font-size:11px;align-self:center}
+  .cmd-x{cursor:pointer;border-radius:6px}
+  .cmd-x:hover{background:var(--surface-2)}
+  .caret{display:inline-block;width:12px;color:var(--text-muted);font-size:10px;transition:transform .12s}
+  .caret.open{transform:rotate(90deg)}
+  .ordertag{font-size:11px;border:1px solid #4a3c1e;color:#e4cf9a;border-radius:6px;padding:1px 6px}
+  /* header resources bar */
+  .resbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+  .gem{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--text-secondary)}
+  .gem i{width:11px;height:11px;border-radius:3px;display:inline-block;transform:rotate(45deg);
+    border:1px solid rgba(0,0,0,.5)}
+  .gold-amt{color:#ffd873;font-weight:650}
+  /* thrones */
+  #thronePanel{position:absolute;top:10px;left:10px;width:300px;max-height:calc(100% - 20px);
+    overflow:auto;background:color-mix(in srgb,var(--surface-1) 92%,transparent);
+    border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:none;
+    box-shadow:0 8px 30px rgba(0,0,0,.55);backdrop-filter:blur(3px)}
+  #thronePanel h3{margin:0 0 6px;font-size:13px;display:flex;align-items:center;gap:8px}
+  .throne-row{display:flex;align-items:center;gap:7px;padding:5px 4px;border-bottom:1px solid var(--line-soft);
+    cursor:pointer;border-radius:6px;font-size:12.5px}
+  .throne-row:hover{background:var(--surface-2)}
+  .throne-row .lvl{color:#ffd873;letter-spacing:-1px;flex:none}
+  .throne-row .who{margin-left:auto;font-size:11.5px;color:var(--text-secondary);text-align:right}
+  /* ---- real map view ---- */
+  #view-map{max-width:none}
+  .map-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .map-toolbar .planes{display:flex;gap:4px}
+  .map-toolbar .planes button{background:var(--surface-2);border:1px solid var(--line);
+    color:var(--text-secondary);border-radius:8px;padding:6px 12px;cursor:pointer}
+  .map-toolbar .planes button.active{background:var(--surface-3);color:var(--text-primary);
+    border-color:var(--accent-soft)}
+  .map-stage{position:relative;border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;background:#0b0d12;height:calc(100vh - 200px);min-height:420px}
+  #mapCanvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+  #mapCanvas.dragging{cursor:grabbing}
+  #mapPanel{position:absolute;top:10px;right:10px;width:320px;max-height:calc(100% - 20px);
+    overflow:auto;background:color-mix(in srgb,var(--surface-1) 92%,transparent);
+    border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:none;
+    box-shadow:0 8px 30px rgba(0,0,0,.55);backdrop-filter:blur(3px)}
+  #mapPanel h3{margin:0 0 6px;font-size:14px;display:flex;gap:8px;align-items:center}
+  #mapPanel .x{margin-left:auto;cursor:pointer;color:var(--text-muted);border:none;background:none;font-size:15px}
+  #mapHint{position:absolute;left:10px;bottom:10px;background:color-mix(in srgb,var(--surface-1) 88%,transparent);
+    border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:11.5px;color:var(--text-muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="crest">⚔</span> Dominions&nbsp;6 Companion</h1>
+  <div class="meta" id="meta"><span class="muted">loading…</span></div>
+  <div class="grow"></div>
+  <div class="resbar" id="resbar"></div>
+  <select id="gameSel" title="Switch game" style="max-width:210px"></select>
+  <button class="btn" id="refreshBtn">↻ Refresh turn</button>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-v="map" class="active">🗺 Map</button>
+  <button data-v="army">Army &amp; Roster</button>
+  <button data-v="editor">⚔ Army Editor</button>
+  <button data-v="move">Movement</button>
+  <button data-v="digest">Turn Digest</button>
+</nav>
+<main>
+  <div id="warnings"></div>
+
+  <!-- REAL MAP -->
+  <section class="view active" id="view-map">
+    <div class="map-toolbar">
+      <span class="planes" id="planeTabs"></span>
+      <button class="btn" id="throneBtn" title="Thrones of Ascension">♛ Thrones</button>
+      <span class="grow"></span>
+      <label>Reach unit</label>
+      <input type="text" id="mapUnit" placeholder="search unit…" style="width:170px">
+      <select id="mapUnitSel" style="min-width:190px"></select>
+      <button class="btn" id="mapReachClear" style="display:none">✕ Clear reach</button>
+    </div>
+    <div class="map-stage" id="mapStage">
+      <canvas id="mapCanvas"></canvas>
+      <div id="mapPanel"></div>
+      <div id="thronePanel"></div>
+      <div id="mapHint">drag to pan · scroll to zoom · click a province</div>
+    </div>
+  </section>
+
+  <!-- ARMY EDITOR (writes the .2h) -->
+  <section class="view" id="view-editor" style="padding:0">
+    <iframe src="/overlay" style="width:100%;height:calc(100vh - 110px);border:none;border-radius:10px;background:#12141a"></iframe>
+  </section>
+
+  <!-- ARMY & ROSTER -->
+  <section class="view" id="view-army">
+    <div class="tiles" id="armyTiles"></div>
+
+    <div class="card">
+      <h2>Your army by province <span class="sub" id="armySub"></span></h2>
+      <div class="controls">
+        <input type="text" id="armyFilter" placeholder="filter by province, commander, or unit…" style="flex:1">
+        <span class="filters" id="armyCapFilters"></span>
+      </div>
+      <div id="armyBody"></div>
+    </div>
+
+    <div class="row">
+      <div class="col">
+        <div class="card">
+          <h2>Your provinces <span class="sub" id="provSub"></span></h2>
+          <div class="controls">
+            <input type="text" id="provFilter" placeholder="filter provinces…" style="flex:1">
+            <select id="provOwner"><option value="mine">Mine only</option>
+              <option value="all">All known</option><option value="enemy">Enemy</option>
+              <option value="indep">Independent / unknown</option></select>
+          </div>
+          <div class="scroll"><table><thead><tr>
+            <th>#</th><th>Province</th><th>Owner</th><th>Terrain</th></tr></thead>
+            <tbody id="provBody"></tbody></table></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <h2>Commander roster <span class="sub" id="cmdSub"></span></h2>
+          <div class="controls">
+            <input type="text" id="cmdFilter" placeholder="search commanders…" style="flex:1">
+          </div>
+          <div class="scroll"><table><thead id="cmdHead"><tr><th>Commander</th></tr></thead>
+            <tbody id="cmdBody"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Unit capability browser <span class="sub">trait filters over the full Dom6 unit database</span></h2>
+      <div class="controls">
+        <input type="text" id="unitSearch" placeholder="search unit name or id…" style="flex:1">
+        <span class="muted small" id="unitCount"></span>
+      </div>
+      <div class="filters" id="capFilters"></div>
+      <div class="scroll"><table><thead><tr>
+        <th>Unit</th><th>Move</th><th>HP</th><th>Prot</th><th>MR</th><th>Mor</th>
+        <th>Paths</th><th>Capabilities</th></tr></thead>
+        <tbody id="unitBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- MOVEMENT -->
+  <section class="view" id="view-move">
+    <div class="note" id="moveNote">
+      Pick a unit type and a starting province to see how far it can move this turn.
+      Reach respects terrain (water needs amphibious/flying), impassable borders, and the
+      unit's strategic move. It's a companion estimate — the game's exact resolution also
+      depends on army composition and roads.
+    </div>
+    <div class="controls">
+      <label>Unit</label>
+      <input type="text" id="moveUnit" placeholder="type to search unit…" style="min-width:220px">
+      <select id="moveUnitSel" style="min-width:220px"></select>
+      <label>From province</label>
+      <select id="moveProv" style="min-width:200px"></select>
+      <button class="btn primary" id="moveGo">Show reach</button>
+    </div>
+    <div class="row">
+      <div class="col" style="flex:2">
+        <div class="card">
+          <h2>Map <span class="sub" id="mapSub"></span></h2>
+          <div id="mapWrap"><svg id="mapSvg" width="100%" height="560"></svg></div>
+          <div class="legend" id="mapLegend"></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <h2>Reach report</h2>
+          <div id="reachReport" class="empty">No unit selected yet.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DIGEST -->
+  <section class="view" id="view-digest">
+    <div class="tiles" id="digestTiles"></div>
+    <div class="row">
+      <div class="col"><div class="card"><h2>Provinces gained</h2><div id="dGain"></div></div></div>
+      <div class="col"><div class="card"><h2>Provinces lost</h2><div id="dLoss"></div></div></div>
+    </div>
+    <div class="card"><h2>New this turn <span class="sub">latest event per province</span></h2>
+      <div id="dEvents"></div></div>
+    <div class="row">
+      <div class="col"><div class="card"><h2>New commanders</h2><div id="dCmdGain"></div></div></div>
+      <div class="col"><div class="card"><h2>Commanders lost</h2><div id="dCmdLoss"></div></div></div>
+    </div>
+  </section>
+</main>
+<div id="tooltip"></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const SERIES=['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'];
+let STATE=null, MAP=null, nationColor={}, colorIdx=0;
+const tt=$('#tooltip');
+function cvar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function colorForNation(nid){
+  if(nid==null) return 'var(--text-muted)';
+  if(!(nid in nationColor)){ nationColor[nid]=cvar(SERIES[colorIdx%SERIES.length]); colorIdx++; }
+  return nationColor[nid];
+}
+function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function uspr(type){return type==null?'':`<img class="uspr" src="/api/sprite?id=${type}" alt="" loading="lazy" onerror="this.remove()">`;}
+
+// lined-up unit sprites, like the game's army rows (one img per unit, capped)
+const EXPANDED=new Set();
+function unitLine(type,count,name){
+  const cap=Math.min(count,36);
+  let imgs='';
+  for(let i=0;i<cap;i++) imgs+=`<img class="uspr" src="/api/sprite?id=${type}" alt="" onerror="this.remove()">`;
+  return `<div class="uline">${imgs}`+
+    (count>cap?`<span class="uof">+${count-cap}</span>`:'')+
+    `<span class="ucnt">${count}× ${esc(name||'')}</span></div>`;
+}
+function toggleCmd(key,rerender){
+  if(EXPANDED.has(key))EXPANDED.delete(key); else EXPANDED.add(key);
+  rerender();
+}
+
+// ---- header resources bar (gold / gems / thrones, like the game's top bar) ----
+const GEM_COLORS={F:'#e0603a',A:'#e8e074',W:'#4aa3e0',E:'#8a7a4a',S:'#b892e8',
+                  D:'#5a5a66',N:'#59b559',G:'#e284c4',B:'#c03a3a'};
+const GEM_NAMES={F:'fire',A:'air',W:'water',E:'earth',S:'astral',D:'death',
+                 N:'nature',G:'glamour',B:'blood slaves'};
+function renderResbar(){
+  const s=STATE, host=$('#resbar');
+  if(!s||!s.loaded){host.innerHTML='';return;}
+  let h='';
+  const r=s.resources;
+  if(r&&r.gold!=null)
+    h+=`<span class="gem" title="gold treasury${r.income!=null?` (+${r.income} income)`:''}">`+
+       `<span class="gold-amt">${r.gold}</span><span class="muted small">gold</span></span>`;
+  if(r&&r.gems)
+    for(const p of Object.keys(GEM_COLORS)){
+      const v=r.gems[p];
+      if(v==null)continue;
+      h+=`<span class="gem" title="${GEM_NAMES[p]}"><i style="background:${GEM_COLORS[p]}"></i>${v}</span>`;
+    }
+  const th=s.thrones||[];
+  if(th.length){
+    const mine=th.filter(t=>t.owner===s.nationid);
+    const pts=mine.reduce((a,t)=>a+t.level,0);
+    h+=`<span class="gem" title="throne provinces you hold / thrones known (${pts} ascension pts held)"
+      style="cursor:pointer" onclick="openThrones()">`+
+      `<span style="color:#ffd873">♛</span>${mine.length}/${th.length}</span>`;
+  }
+  host.innerHTML=h;
+}
+
+// ---- thrones ----
+function throneByProv(){const m={};(STATE&&STATE.thrones||[]).forEach(t=>m[t.province]=t);return m;}
+function openThrones(){
+  $$('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.v==='map'));
+  $$('.view').forEach(v=>v.classList.remove('active'));
+  $('#view-map').classList.add('active'); RMAP.onShow();
+  $('#thronePanel').style.display='block'; renderThronePanel();
+}
+$('#throneBtn').onclick=()=>{
+  const p=$('#thronePanel');
+  const show=p.style.display!=='block';
+  p.style.display=show?'block':'none';
+  if(show)renderThronePanel();
+};
+function renderThronePanel(){
+  const th=STATE.thrones||[], me=STATE.nationid;
+  const rows=th.map(t=>{
+    const who=t.owner
+      ?`<span class="dot" style="background:${colorForNation(t.owner)}"></span>${esc(t.owner_name||('#'+t.owner))}${t.owner===me?' (you)':''}`
+      :'<span class="muted">unclaimed lands</span>';
+    const note=t.claim_note?` title="${esc(t.claim_note)}"`:'';
+    return `<div class="throne-row"${note} onclick="jumpToThrone(${t.province})">
+      <span class="lvl">${'★'.repeat(t.level)}</span>
+      <span>${esc(t.name)}</span>
+      <span class="who">${who}<br><span class="muted">${esc(t.prov_name)} #${t.province}</span></span></div>`;
+  }).join('');
+  $('#thronePanel').innerHTML=`<h3>♛ Thrones of Ascension
+      <span class="muted small">${th.length} known</span>
+      <button class="x" style="margin-left:auto;cursor:pointer;color:var(--text-muted);border:none;background:none" onclick="$('#thronePanel').style.display='none'">✕</button></h3>`+
+    (rows||'<div class="empty">No thrones decoded for this game.</div>');
+}
+async function jumpToThrone(gid){
+  const idx=RMAP.planes.findIndex(pl=>gid>=pl.first_prov&&gid<=(pl.last_prov||1e9));
+  if(idx>=0&&(!RMAP.cur||RMAP.cur.meta!==RMAP.planes[idx])){
+    $$('#planeTabs button').forEach(x=>x.classList.toggle('active',+x.dataset.i===idx));
+    await selectPlane(idx);
+  }
+  jumpToProv(gid);
+}
+
+// ---- tabs ----
+$('#tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  $$('#tabs button').forEach(x=>x.classList.toggle('active',x===b));
+  $$('.view').forEach(v=>v.classList.remove('active'));
+  $('#view-'+b.dataset.v).classList.add('active');
+  if(b.dataset.v==='move' && MAP) drawMap();
+  if(b.dataset.v==='map') RMAP.onShow();
+});
+$('#refreshBtn').onclick=async()=>{const r=await fetch('/api/refresh');STATE=await r.json();render();
+  if(RMAP.ready){refreshArmyCounts();rebuildTint();}};
+
+// ---- game picker (header dropdown) ----
+async function loadGames(){
+  try{
+    const r=await fetch('/api/games'); const g=await r.json();
+    const sel=$('#gameSel'); if(!g.games||!g.games.length){sel.style.display='none';return;}
+    const cur=g.selected||'';
+    sel.innerHTML='<option value="">Auto (newest save)</option>'+g.games.map(x=>
+      `<option value="${esc(x.name)}"${x.name===cur?' selected':''}>`+
+      `${esc(x.name)}${x.name===g.loaded?' ●':''}</option>`).join('');
+  }catch(e){}
+}
+$('#gameSel').onchange=async e=>{
+  const sel=e.target; sel.disabled=true;
+  try{
+    const r=await fetch('/api/setgame',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({game:sel.value})});
+    const g=await r.json();
+    if(g.error){alert(g.error); await loadGames(); sel.disabled=false; return;}
+    location.reload(); // full reload — map, editor and digest all re-key on the new game
+  }catch(e){sel.disabled=false;}
+};
+
+// ---- load ----
+async function load(){
+  const r=await fetch('/api/state'); STATE=await r.json(); render();
+  loadGames();
+  try{const m=await fetch('/api/map'); const md=await m.json(); if(!md.error){MAP=md;} }catch(e){}
+  buildFilters(); loadUnits(); populateMoveProvs();
+  if(MAP && $('#view-move').classList.contains('active')) drawMap();
+  loadEditor().then(()=>{drawArmy();drawCmdTable();if(RMAP.ready)drawRealMap();});
+  initRealMap().then(()=>{ // deep link: #prov=140 opens that province on load
+    const m=location.hash.match(/prov=(\d+)/);
+    if(m)jumpToThrone(+m[1]);
+    if(/expand/.test(location.hash)&&EDITOR)EDITOR.provinces.forEach(p=>
+      p.commanders.forEach(c=>EXPANDED.add('c'+c.cmdid)));
+    if(m)showPanel(+m[1]);
+  });
+}
+function render(){
+  if(!STATE||!STATE.loaded){
+    $('#meta').innerHTML='<span class="muted">'+esc(STATE?STATE.message:'loading…')+'</span>';
+    return;
+  }
+  const s=STATE;
+  $('#meta').innerHTML=
+    `<span><b>${esc(s.nation_name)}</b> <span class="tag">#${s.nationid}</span></span>`+
+    `<span>Turn <b>${s.turn}</b></span>`+
+    `<span>${esc(s.gamename)}</span>`+
+    `<span class="muted">${esc((s.settings&&s.settings.era)||'')} era · ${esc(s.map_name||'')}</span>`+
+    (s.ownership_confirmed?`<span class="tag" style="border-color:#4fbf7a;color:#8fdca0">✓ ownership confirmed via your .2h</span>`:'');
+  // warnings
+  const w=$('#warnings'); w.innerHTML='';
+  if(s.warnings&&s.warnings.length)
+    w.innerHTML='<div class="warn-box">Parser notes: '+s.warnings.map(esc).join('; ')+'</div>';
+  renderResbar();
+  if($('#thronePanel').style.display==='block')renderThronePanel();
+  renderArmy(); renderDigest();
+}
+
+// ---- ARMY ----
+function ownedProvs(){return STATE.provinces.filter(p=>p.owner===STATE.nationid);}
+function renderArmy(){
+  const s=STATE, mine=ownedProvs();
+  const enemy=s.provinces.filter(p=>p.owner&&p.owner!==s.nationid);
+  const known=s.provinces.length;
+  const army=s.army;
+  $('#armyTiles').innerHTML=[
+    ['Provinces held',mine.length],
+    ['Your units',army?army.unit_count:'—'],
+    ['Your commanders',army?army.commander_count:'—'],
+    ['Enemy provinces seen',enemy.length],
+    ['Provinces known',known],
+  ].map(([k,v])=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  drawArmy(); drawProvTable(); drawCmdTable();
+}
+function drawProvTable(){
+  const q=$('#provFilter').value.toLowerCase(), mode=$('#provOwner').value, me=STATE.nationid;
+  let rows=STATE.provinces.filter(p=>{
+    if(mode==='mine'&&p.owner!==me)return false;
+    if(mode==='enemy'&&(!p.owner||p.owner===me))return false;
+    if(mode==='indep'&&p.owner)return false;
+    return !q||p.name.toLowerCase().includes(q)||String(p.id)===q;
+  });
+  $('#provSub').textContent=`${rows.length} shown`;
+  $('#provBody').innerHTML=rows.map(p=>{
+    const oc=colorForNation(p.owner);
+    const chk=p.owner_confirmed?' <span class="tag" style="border-color:#4fbf7a;color:#8fdca0" title="confirmed via your .2h">✓</span>':'';
+    const owner=p.owner?`<span class="dot" style="background:${oc}"></span>${esc(p.owner_name||('#'+p.owner))}${chk}`
+      :'<span class="muted">independent / unknown</span>';
+    const terr=(p.terrain||[]).slice(0,4).map(t=>`<span class="badge">${t}</span>`).join('')||'<span class="muted">—</span>';
+    return `<tr><td class="muted">${p.id}</td><td>${esc(p.name)}</td><td>${owner}</td><td>${terr}</td></tr>`;
+  }).join('')||'<tr><td colspan=4 class="empty">No provinces match.</td></tr>';
+}
+function drawCmdTable(){
+  const q=$('#cmdFilter').value.toLowerCase();
+  // prefer decoded army commanders (name + type + province); fall back to name scan
+  let list=[];
+  if(STATE.army&&STATE.army.provinces){
+    STATE.army.provinces.forEach(p=>p.commanders.forEach(c=>list.push(
+      {name:c.name||('('+c.type_name+')'),type:c.type_name,prov:p.name,
+       provid:p.province,troops:c.troop_total,cmdid:c.cmdid})));
+  } else {
+    list=STATE.commanders.map(c=>({name:c.name,type:'',prov:'',troops:0}));
+  }
+  const rows=list.filter(c=>!q||((c.name+' '+c.type+' '+c.prov).toLowerCase().includes(q)));
+  $('#cmdSub').textContent=`${list.length} commander${list.length===1?'':'s'}`;
+  $('#cmdHead').innerHTML='<tr><th>Commander</th><th>Type</th><th>Location</th><th>Troops</th><th>Order</th></tr>';
+  $('#cmdBody').innerHTML=rows.map(c=>{
+    const ecm=c.cmdid!=null?EDITORCMDS[c.cmdid]:null;
+    const order=ecm&&ecm.moveto!=null&&ecm.moveto!==c.provid
+      ?`<span class="ordertag">move → ${esc(provName(ecm.moveto))}</span>`
+      :'<span class="muted">—</span>';
+    return `<tr><td>${esc(c.name)}</td><td class="muted">${esc(c.type)}</td>
+      <td class="muted">${esc(c.prov)}</td><td>${c.troops||''}</td><td>${order}</td></tr>`;}).join('')
+    ||'<tr><td colspan=5 class="empty">No commanders match.</td></tr>';
+}
+$('#provFilter').oninput=drawProvTable; $('#provOwner').onchange=drawProvTable;
+$('#cmdFilter').oninput=drawCmdTable;
+
+// ---- decoded army by province ----
+let armyCapFilter=new Set();
+const ARMY_CAPS=['amphibian','flying','mountain','forest','darkvision','undead','sacred','stealthy'];
+function drawArmy(){
+  const army=STATE.army;
+  const host=$('#armyBody');
+  if(!army||!army.provinces||!army.provinces.length){
+    host.innerHTML='<div class="empty">No decoded army yet. Point the app at a game where you have units, or drop in a .2h.</div>';
+    $('#armySub').textContent=''; return;
+  }
+  if(!$('#armyCapFilters').dataset.built){
+    $('#armyCapFilters').innerHTML=ARMY_CAPS.map(c=>`<span class="chip" data-c="${c}">${c}</span>`).join('');
+    $('#armyCapFilters').dataset.built='1';
+    $('#armyCapFilters').addEventListener('click',e=>{const ch=e.target.closest('.chip');if(!ch)return;
+      const c=ch.dataset.c; if(armyCapFilter.has(c)){armyCapFilter.delete(c);ch.classList.remove('on');}
+      else{armyCapFilter.add(c);ch.classList.add('on');} drawArmy();});
+  }
+  const q=$('#armyFilter').value.toLowerCase();
+  $('#armySub').textContent=`${army.provinces.length} province${army.provinces.length===1?'':'s'} · ${army.unit_count} units`;
+  const matchCap=card=>!armyCapFilter.size||[...armyCapFilter].every(c=>(card.badges||[]).includes(c)||(card.badges||[]).includes(c+' survival'));
+  let html='';
+  for(const p of army.provinces){
+    // filter
+    const text=(p.name+' '+p.commanders.map(c=>(c.name||'')+' '+c.type_name+' '+c.squads.map(s=>s.name).join(' ')).join(' ')+' '+p.loose.map(s=>s.name).join(' ')).toLowerCase();
+    if(q && !text.includes(q)) continue;
+    const caps=p.capabilities&&p.capabilities.counts||{};
+    const rollup=Object.entries(caps).map(([k,v])=>`<span class="badge cap">${v}/${p.capabilities.total} ${k}</span>`).join('');
+    html+=`<div class="prov-army">
+      <div class="prov-head">
+        <span class="prov-name">${p.off_map?'🌀 ':''}${esc(p.name)} <span class="muted">#${p.province}</span></span>
+        <span class="muted small">${p.unit_total} unit${p.unit_total===1?'':'s'}</span>
+        <span class="grow"></span>${rollup}
+      </div>`;
+    for(const [ci,cm] of p.commanders.entries()){
+      if(armyCapFilter.size && !matchCap(cm) && !cm.squads.some(matchCap)) continue;
+      const cbadges=(cm.badges||[]).map(b=>`<span class="badge cap">${b}</span>`).join('');
+      const label=cm.name?`<b>${esc(cm.name)}</b> <span class="muted">${esc(cm.type_name)}</span>`
+                          :`<span class="muted">${esc(cm.type_name)} (recruit)</span>`;
+      const key='r'+(cm.cmdid||p.province+'_'+ci), open=EXPANDED.has(key);
+      const ecm=EDITORCMDS[cm.cmdid];
+      const order=ecm&&ecm.moveto!=null&&ecm.moveto!==p.province
+        ?`<span class="ordertag">order: move → ${esc(provName(ecm.moveto))}</span>`:'';
+      html+=`<div class="cmd-row"><div class="cmd-title cmd-x" onclick="toggleCmd('${key}',drawArmy)">
+        <span class="caret ${open?'open':''}">▶</span>
+        ${uspr(cm.type)||'🎖️'} ${label} ${cbadges} ${order}
+        ${cm.troop_total?`<span class="tag">${cm.troop_total} troops</span>`:''}</div>`;
+      if(open){
+        html+=`<div style="padding-left:22px">${cm.squads.map(s=>unitLine(s.type,s.count,s.name)).join('')
+          ||'<div class="small muted">no troops attached</div>'}</div>`;
+      } else if(cm.squads.length){
+        html+='<div class="squads">'+cm.squads.map(s=>unitChip(s)).join('')+'</div>';
+      }
+      html+='</div>';
+    }
+    if(p.loose.length){
+      html+=`<div class="cmd-row"><div class="cmd-title muted">Unattached troops</div>
+        <div class="squads">${p.loose.map(s=>unitChip(s)).join('')}</div></div>`;
+    }
+    html+='</div>';
+  }
+  host.innerHTML=html||'<div class="empty">Nothing matches that filter.</div>';
+}
+function unitChip(s){
+  const b=(s.badges||[]).slice(0,4).map(x=>`<span class="mini">${x}</span>`).join('');
+  return `<span class="squad"><span class="cnt">${s.count}×</span>${uspr(s.type)} ${esc(s.name)} ${b}</span>`;
+}
+$('#armyFilter').oninput=drawArmy;
+
+// ---- unit capability browser ----
+const CAP_FILTERS=[['amphibian','amphibian'],['flying','flying'],['mountainsurvival','mountain'],
+  ['forestsurvival','forest'],['darkvision','darkvision'],['stealthy','stealthy'],
+  ['undead','undead'],['demon','demon'],['sacred','sacred'],['holy','sacred_alt'],
+  ['ethereal','ethereal'],['trample','trample'],['immortal','immortal'],
+  ['magicleader','mage'],['assassin','assassin']];
+let activeFilters=new Set();
+function buildFilters(){
+  const map={amphibian:'amphibian',flying:'flying',mountainsurvival:'mountain',
+    forestsurvival:'forest',darkvision:'darkvision',stealthy:'stealthy',undead:'undead',
+    demon:'demon',holy:'sacred',ethereal:'ethereal',trample:'trample',immortal:'immortal',
+    magicleader:'mage',assassin:'assassin'};
+  $('#capFilters').innerHTML=Object.entries(map).map(([k,l])=>
+    `<span class="chip" data-f="${k}">${l}</span>`).join('');
+  $('#capFilters').addEventListener('click',e=>{
+    const c=e.target.closest('.chip'); if(!c)return;
+    const f=c.dataset.f;
+    if(activeFilters.has(f)){activeFilters.delete(f);c.classList.remove('on');}
+    else{activeFilters.add(f);c.classList.add('on');}
+    loadUnits();
+  });
+}
+let unitTimer=null;
+$('#unitSearch').oninput=()=>{clearTimeout(unitTimer);unitTimer=setTimeout(loadUnits,180);};
+async function loadUnits(){
+  const q=$('#unitSearch').value.trim();
+  const f=[...activeFilters].join(',');
+  const r=await fetch(`/api/units?q=${encodeURIComponent(q)}&filters=${encodeURIComponent(f)}`);
+  const d=await r.json();
+  $('#unitCount').textContent=`${d.count} unit${d.count===1?'':'s'}`;
+  $('#unitBody').innerHTML=d.units.map(u=>{
+    const paths=Object.entries(u.paths).map(([p,l])=>`<span class="badge">${p}${l}</span>`).join('')||'<span class="muted">—</span>';
+    const caps=u.badges.map(b=>`<span class="badge cap">${b}</span>`).join('')||'<span class="muted">—</span>';
+    return `<tr><td>${uspr(u.id)} ${esc(u.name)} <span class="muted">#${u.id}</span></td>
+      <td>${u.mapmove}<span class="muted small"> (${u.strat_moves})</span></td>
+      <td>${u.hp??''}</td><td>${u.prot??''}</td><td>${u.mr??''}</td><td>${u.mor??''}</td>
+      <td>${paths}</td><td>${caps}</td></tr>`;
+  }).join('')||'<tr><td colspan=8 class="empty">No units match.</td></tr>';
+}
+
+// ---- MOVEMENT ----
+let moveUnitId=null;
+let moveTimer=null;
+$('#moveUnit').oninput=()=>{clearTimeout(moveTimer);moveTimer=setTimeout(searchMoveUnit,200);};
+async function searchMoveUnit(){
+  const q=$('#moveUnit').value.trim(); if(q.length<2){return;}
+  const r=await fetch(`/api/units?q=${encodeURIComponent(q)}`); const d=await r.json();
+  const sel=$('#moveUnitSel'); sel.innerHTML=d.units.slice(0,80).map(u=>
+    `<option value="${u.id}">${esc(u.name)} — move ${u.mapmove}${u.badges.includes('flying')?' ✈':''}${u.badges.includes('amphibian')?' ~':''}</option>`).join('');
+  if(d.units.length){moveUnitId=d.units[0].id;}
+}
+$('#moveUnitSel').onchange=e=>{moveUnitId=e.target.value;};
+function populateMoveProvs(){
+  if(!STATE||!STATE.provinces)return;
+  const mine=ownedProvs(); const list=(mine.length?mine:STATE.provinces);
+  $('#moveProv').innerHTML=list.map(p=>`<option value="${p.id}">${esc(p.name)} (#${p.id})</option>`).join('');
+}
+$('#moveGo').onclick=async()=>{
+  if(!moveUnitId){$('#reachReport').innerHTML='<div class="empty">Search and select a unit first.</div>';return;}
+  const start=$('#moveProv').value;
+  const r=await fetch(`/api/movement?id=${moveUnitId}&start=${start}`); const rep=await r.json();
+  if(rep.error){$('#reachReport').innerHTML=`<div class="warn-box">${esc(rep.error)}</div>`;return;}
+  lastReach=rep; drawReach(rep); if(MAP) drawMap(rep);
+};
+let lastReach=null;
+function drawReach(rep){
+  const badges=[rep.flying?'<span class="badge cap">flying</span>':'',
+    rep.amphibious?'<span class="badge cap">amphibious</span>':''].join('');
+  $('#reachReport').innerHTML=
+    `<div style="margin-bottom:10px">${uspr(rep.unit_id)} <b>${esc(rep.unit)}</b> <span class="muted">#${rep.unit_id}</span> ${badges}</div>`+
+    `<div class="tiles" style="grid-template-columns:1fr 1fr">
+      <div class="tile"><div class="k">Strategic moves</div><div class="v small">${rep.strat_moves}</div></div>
+      <div class="tile"><div class="k">Provinces reachable</div><div class="v small">${rep.reachable_count}</div></div></div>`+
+    `<div class="small muted" style="margin:8px 0 4px">From <b>${esc(rep.start_name)}</b>:</div>`+
+    `<div class="scroll" style="max-height:280px"><table><thead><tr><th>Province</th><th>Steps</th></tr></thead><tbody>`+
+    rep.reachable.map(x=>`<tr><td>${esc(x.name)} <span class="muted">#${x.province}</span></td><td>${x.steps}</td></tr>`).join('')+
+    `</tbody></table></div>`;
+}
+
+// ---- map graph (force-directed) ----
+let nodes=[],edges=[],simRun=false;
+function drawMap(reach){
+  const svg=$('#mapSvg'); if(!MAP){svg.innerHTML='';return;}
+  $('#mapSub').textContent=`${MAP.provinces.length} provinces · ${Object.keys(MAP.neighbours).length} linked`;
+  const W=svg.clientWidth||900, H=560;
+  if(!simRun){ layout(W,H); simRun=true; }
+  const reachSet={}; if(reach){reach.reachable.forEach(r=>reachSet[r.province]=r.steps); reachSet[reach.start]=0;}
+  let e='',n='';
+  edges.forEach(([a,b])=>{
+    const na=nodes[a],nb=nodes[b]; if(!na||!nb)return;
+    const hot=reach&&(reachSet[a]!=null&&reachSet[b]!=null);
+    e+=`<line x1="${na.x}" y1="${na.y}" x2="${nb.x}" y2="${nb.y}" stroke="${hot?'var(--accent)':'var(--line)'}" stroke-width="${hot?1.6:0.8}" opacity="${hot?0.9:0.5}"/>`;
+  });
+  MAP.provinces.forEach(pid=>{
+    const nd=nodes[pid]; if(!nd)return;
+    const owner=MAP.owners[pid];
+    let fill=owner!=null?colorForNation(owner):'var(--surface-3)';
+    let r=6, stroke='var(--surface-0)', sw=1.5;
+    if(reach){
+      if(reachSet[pid]===0){stroke='var(--accent)';sw=3;r=8;}
+      else if(reachSet[pid]!=null){stroke='var(--good)';sw=2.4;r=7;}
+      else {fill='var(--surface-2)';}
+    }
+    n+=`<circle class="pnode" data-pid="${pid}" cx="${nd.x}" cy="${nd.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+  });
+  svg.innerHTML=e+n;
+  svg.querySelectorAll('.pnode').forEach(c=>{
+    c.addEventListener('mousemove',ev=>{
+      const pid=c.dataset.pid, name=MAP.names[pid]||('Prov '+pid);
+      const own=MAP.owners[pid], onm=own!=null?(MAP.nation_names[own]||('#'+own)):'independent/unknown';
+      const terr=(MAP.terrain[pid]&&MAP.terrain[pid].flags||[]).join(', ')||'—';
+      const st=reach&&reachSet[pid]!=null?`<br>reach: ${reachSet[pid]===0?'start':reachSet[pid]+' step(s)'}`:'';
+      tt.innerHTML=`<b>${esc(name)}</b> <span class="muted">#${pid}</span><br>${esc(onm)}<br><span class="muted">${esc(terr)}</span>${st}`;
+      tt.style.display='block'; tt.style.left=(ev.clientX+14)+'px'; tt.style.top=(ev.clientY+14)+'px';
+    });
+    c.addEventListener('mouseleave',()=>tt.style.display='none');
+  });
+  drawLegend();
+}
+function drawLegend(){
+  const owners=[...new Set(MAP.provinces.map(p=>MAP.owners[p]).filter(x=>x!=null))];
+  $('#mapLegend').innerHTML=owners.map(o=>
+    `<span><span class="dot" style="background:${colorForNation(o)}"></span>${esc(MAP.nation_names[o]||('#'+o))}</span>`).join('')+
+    `<span><span class="dot" style="background:var(--surface-3)"></span>independent / unknown</span>`+
+    (lastReach?`<span><span class="dot" style="background:var(--good)"></span>reachable</span>`:'');
+}
+function layout(W,H){
+  // simple deterministic force layout
+  const P=MAP.provinces; nodes=[];
+  P.forEach((pid,i)=>{const a=i*2.399963;const rad=40+ (i%9)*26;
+    nodes[pid]={x:W/2+Math.cos(a)*(rad+i*1.5),y:H/2+Math.sin(a)*(rad*0.7+i*1.0),vx:0,vy:0};});
+  edges=[]; const seen=new Set();
+  P.forEach(pid=>(MAP.neighbours[pid]||[]).forEach(nb=>{
+    const k=Math.min(pid,nb)+'-'+Math.max(pid,nb); if(!seen.has(k)){seen.add(k);edges.push([pid,nb]);}}));
+  for(let it=0;it<220;it++){
+    P.forEach(a=>{const na=nodes[a];if(!na)return;
+      P.forEach(b=>{if(a===b)return;const nb=nodes[b];if(!nb)return;
+        let dx=na.x-nb.x,dy=na.y-nb.y,d2=dx*dx+dy*dy+0.01,d=Math.sqrt(d2);
+        const f=1400/d2; na.vx+=dx/d*f; na.vy+=dy/d*f;});});
+    edges.forEach(([a,b])=>{const na=nodes[a],nb=nodes[b];if(!na||!nb)return;
+      let dx=nb.x-na.x,dy=nb.y-na.y,d=Math.sqrt(dx*dx+dy*dy)+0.01;const f=(d-58)*0.02;
+      na.vx+=dx/d*f;na.vy+=dy/d*f;nb.vx-=dx/d*f;nb.vy-=dy/d*f;});
+    P.forEach(a=>{const na=nodes[a];if(!na)return;
+      na.x+=Math.max(-6,Math.min(6,na.vx));na.y+=Math.max(-6,Math.min(6,na.vy));
+      na.vx*=0.82;na.vy*=0.82;
+      na.x=Math.max(20,Math.min(W-20,na.x));na.y=Math.max(20,Math.min(H-20,na.y));});
+  }
+}
+
+// ---- REAL MAP (rendered from the game's .d6m) ----
+const RMAP={meta:null,planes:[],runts:{},cur:null,view:{z:.2,x:0,y:0},
+  sel:null,reach:null,unitId:null,ready:false,_fit:false,movePick:null};
+const mapCv=$('#mapCanvas'), mapCtx=mapCv.getContext('2d');
+let EDITOR=null, EDITORCMDS={};
+async function loadEditor(){
+  try{const r=await fetch('/api/editor');const d=await r.json();EDITOR=d.loaded?d:null;}
+  catch(e){EDITOR=null;}
+  EDITORCMDS={};
+  if(EDITOR&&EDITOR.provinces)
+    EDITOR.provinces.forEach(p=>p.commanders.forEach(c=>
+      EDITORCMDS[c.cmdid]={moveto:c.moveto,province:p.province}));
+}
+function provName(id){const p=provById()[id];return p?p.name:('#'+id);}
+
+function hexToRgb(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');
+  return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+
+async function initRealMap(){
+  try{
+    const r=await fetch('/api/mapmeta'); const md=await r.json();
+    if(md.error||!md.planes||!md.planes.length){
+      $('#mapHint').textContent='No .d6m map image found for this game — the Movement tab still shows the map graph.';
+      return;
+    }
+    RMAP.meta=md; RMAP.planes=md.planes;
+    $('#planeTabs').innerHTML=md.planes.map((p,i)=>
+      `<button data-i="${i}" class="${i===0?'active':''}">${esc(p.name)}</button>`).join('');
+    $('#planeTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+      $$('#planeTabs button').forEach(x=>x.classList.toggle('active',x===b));
+      selectPlane(+b.dataset.i);};
+    await selectPlane(0);
+  }catch(e){console.error('map init',e);}
+}
+
+async function selectPlane(i){
+  const meta=RMAP.planes[i]; if(!meta)return;
+  RMAP.sel=null; RMAP.reach=null; $('#mapReachClear').style.display='none'; hidePanel();
+  if(!RMAP.runts[i]) RMAP.runts[i]=await buildPlaneRuntime(meta);
+  RMAP.cur=RMAP.runts[i]; RMAP.ready=true; RMAP._fit=false;
+  refreshArmyCounts(); rebuildTint(); RMAP.onShow();
+}
+
+async function buildPlaneRuntime(meta){
+  $('#mapHint').textContent='loading map…';
+  const img=new Image(); img.src=meta.terrain_img;
+  const idsImg=new Image(); idsImg.src=meta.ids_img;
+  await Promise.all([img.decode(),idsImg.decode()]);
+  const w=meta.width,h=meta.height;
+  const off=document.createElement('canvas'); off.width=w; off.height=h;
+  const octx=off.getContext('2d',{willReadFrequently:true});
+  octx.drawImage(idsImg,0,0);
+  const data=octx.getImageData(0,0,w,h).data;
+  const n=w*h, ids=new Uint16Array(n);
+  for(let p=0,q=0;p<n;p++,q+=4) ids[p]=data[q]|(data[q+1]<<8);
+  // per-province pixel index for fast tinting
+  const nloc=(meta.last_prov-meta.first_prov+1)+1;
+  const counts=new Uint32Array(nloc+1);
+  for(let p=0;p<n;p++) counts[Math.min(ids[p],nloc)]++;
+  const starts=new Uint32Array(nloc+2); for(let k=0;k<=nloc;k++) starts[k+1]=starts[k]+counts[k];
+  const cursor=starts.slice(0,nloc+1);
+  const px=new Uint32Array(n);
+  for(let p=0;p<n;p++){const lid=Math.min(ids[p],nloc); px[cursor[lid]++]=p;}
+  const tintCv=document.createElement('canvas'); tintCv.width=w; tintCv.height=h;
+  const tintCtx=tintCv.getContext('2d');
+  const tintImg=tintCtx.createImageData(w,h);
+  $('#mapHint').textContent='drag to pan · scroll to zoom · click a province';
+  return {meta,img,ids,w,h,starts,px,tintCv,tintCtx,tintImg,armyCounts:{}};
+}
+
+function provById(){const m={}; (STATE&&STATE.provinces||[]).forEach(p=>m[p.id]=p); return m;}
+function refreshArmyCounts(){
+  const R=RMAP.cur; if(!R)return;
+  R.armyCounts={};
+  if(STATE&&STATE.army) STATE.army.provinces.forEach(p=>{
+    if(!p.off_map) R.armyCounts[p.province]=p.unit_total;});
+}
+
+function rebuildTint(){
+  const R=RMAP.cur; if(!R)return;
+  const byId=provById(), me=STATE?STATE.nationid:null;
+  const first=R.meta.first_prov, nloc=R.meta.last_prov-first+1;
+  const d=R.tintImg.data;
+  const reachSet=RMAP.reach?RMAP.reach.set:null;
+  for(let lid=1;lid<=nloc;lid++){
+    const gid=first+lid-1, p=byId[gid];
+    let c=null;
+    if(RMAP.sel===gid) c=[255,255,255,72];
+    else if(reachSet){
+      if(gid===RMAP.reach.start) c=[255,205,90,120];
+      else if(reachSet[gid]!=null) c=[110,230,140,95];
+      else c=[8,8,18,120];
+    }
+    else if(!p) c=[5,5,15,105];                       // fog of war
+    else if(p.owner!=null&&p.owner!==0){
+      const rgb=hexToRgb(colorForNation(p.owner));
+      c=[rgb[0],rgb[1],rgb[2],p.owner===me?88:78];
+    }
+    const s=R.starts[lid],e=R.starts[lid+1];
+    if(c){const [cr,cg,cb,ca]=c;
+      for(let k=s;k<e;k++){const q=R.px[k]*4; d[q]=cr;d[q+1]=cg;d[q+2]=cb;d[q+3]=ca;}
+    }else{
+      for(let k=s;k<e;k++){d[R.px[k]*4+3]=0;}
+    }
+  }
+  R.tintCtx.putImageData(R.tintImg,0,0);
+  drawRealMap();
+}
+
+RMAP.onShow=function(){
+  if(!RMAP.ready)return;
+  const st=$('#mapStage');
+  const dpr=window.devicePixelRatio||1;
+  mapCv.width=Math.round(st.clientWidth*dpr); mapCv.height=Math.round(st.clientHeight*dpr);
+  if(!RMAP._fit){fitView(); RMAP._fit=true;}
+  drawRealMap();
+};
+window.addEventListener('resize',()=>{if($('#view-map').classList.contains('active'))RMAP.onShow();});
+
+function fitView(){
+  const R=RMAP.cur; if(!R)return;
+  const cw=mapCv.clientWidth||$('#mapStage').clientWidth, ch=mapCv.clientHeight||$('#mapStage').clientHeight;
+  const z=Math.min(cw/R.w,ch/R.h)*.98;
+  RMAP.view={z,x:(cw-R.w*z)/2,y:(ch-R.h*z)/2};
+}
+
+function tilesFor(R,cw,ch){
+  const v=RMAP.view, wrapH=(R.meta.wrap||'').includes('h'), wrapV=(R.meta.wrap||'').includes('v');
+  const tx0=wrapH?Math.floor((-v.x/v.z)/R.w):0, tx1=wrapH?Math.floor(((cw-v.x)/v.z)/R.w):0;
+  const ty0=wrapV?Math.floor((-v.y/v.z)/R.h):0, ty1=wrapV?Math.floor(((ch-v.y)/v.z)/R.h):0;
+  const t=[];
+  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++)t.push([tx,ty]);
+  return t;
+}
+
+function drawRealMap(){
+  const R=RMAP.cur; if(!R||!$('#view-map').classList.contains('active'))return;
+  const dpr=window.devicePixelRatio||1, v=RMAP.view;
+  const cw=mapCv.width/dpr, ch=mapCv.height/dpr;
+  mapCtx.setTransform(dpr,0,0,dpr,0,0);
+  mapCtx.fillStyle='#0b0d12'; mapCtx.fillRect(0,0,cw,ch);
+  mapCtx.imageSmoothingEnabled=v.z<1;
+  const tiles=tilesFor(R,cw,ch);
+  mapCtx.setTransform(dpr*v.z,0,0,dpr*v.z,dpr*v.x,dpr*v.y);
+  for(const [tx,ty] of tiles){
+    mapCtx.drawImage(R.img,tx*R.w,ty*R.h);
+    mapCtx.drawImage(R.tintCv,tx*R.w,ty*R.h);
+  }
+  // labels in screen space
+  mapCtx.setTransform(dpr,0,0,dpr,0,0);
+  const byId=provById(), showNames=v.z>=.22, showAll=v.z>=.5;
+  const a=R.meta.anchors, thrones=throneByProv();
+  mapCtx.textAlign='center'; mapCtx.lineJoin='round';
+  for(const gidStr in a){
+    const gid=+gidStr, p=byId[gid];
+    for(const [tx,ty] of tiles){
+      const sx=(a[gidStr][0]+tx*R.w)*v.z+v.x, sy=(a[gidStr][1]+ty*R.h)*v.z+v.y;
+      if(sx<-60||sy<-40||sx>cw+60||sy>ch+40)continue;
+      const tr=thrones[gid];
+      if(tr){
+        mapCtx.font='700 16px Segoe UI,sans-serif';
+        mapCtx.strokeStyle='rgba(0,0,0,.9)'; mapCtx.lineWidth=3.5;
+        mapCtx.strokeText('♛',sx,sy+31);
+        mapCtx.fillStyle=tr.owner?(tr.owner===STATE.nationid?'#ffd873':colorForNation(tr.owner)):'#d8d2c0';
+        mapCtx.fillText('♛',sx,sy+31);
+        if(v.z>=.22){
+          mapCtx.font='700 9px Segoe UI,sans-serif';
+          mapCtx.strokeText('★'.repeat(tr.level),sx,sy+40);
+          mapCtx.fillStyle='#ffd873'; mapCtx.fillText('★'.repeat(tr.level),sx,sy+40);
+        }
+      }
+      if(p&&p.owner!=null&&p.owner!==0){
+        mapCtx.beginPath(); mapCtx.arc(sx,sy,4.5,0,7);
+        mapCtx.fillStyle=colorForNation(p.owner); mapCtx.fill();
+        mapCtx.strokeStyle='rgba(0,0,0,.75)'; mapCtx.lineWidth=1.4; mapCtx.stroke();
+      }
+      if(showNames&&p&&(showAll||p.owner!=null||R.armyCounts[gid])){
+        mapCtx.font='600 11px Segoe UI,sans-serif';
+        mapCtx.strokeStyle='rgba(0,0,0,.85)'; mapCtx.lineWidth=3;
+        mapCtx.strokeText(p.name,sx,sy+16); mapCtx.fillStyle='#f0ede2'; mapCtx.fillText(p.name,sx,sy+16);
+      }
+      const ac=R.armyCounts[gid];
+      if(ac){
+        mapCtx.font='700 11px Segoe UI,sans-serif';
+        const t='⚔'+ac;
+        mapCtx.strokeStyle='rgba(0,0,0,.85)'; mapCtx.lineWidth=3;
+        mapCtx.strokeText(t,sx,sy-9); mapCtx.fillStyle='#ffd873'; mapCtx.fillText(t,sx,sy-9);
+      }
+      const sg=STATE&&STATE.sighted&&STATE.sighted[gid];
+      if(sg){
+        // single-unit sightings can be parser noise — badge only real stacks
+        const tot=sg.filter(e=>e.count>1).reduce((a,e)=>a+e.count,0);
+        if(tot){
+          mapCtx.font='700 11px Segoe UI,sans-serif';
+          const t='⚔'+tot;
+          mapCtx.strokeStyle='rgba(0,0,0,.85)'; mapCtx.lineWidth=3;
+          mapCtx.strokeText(t,sx,sy-(ac?22:9));
+          mapCtx.fillStyle='#ff8a7a'; mapCtx.fillText(t,sx,sy-(ac?22:9));
+        }
+      }
+    }
+  }
+  drawMoveArrows(tiles,v,cw,ch);
+}
+
+function pendingMoves(){
+  // [{from, to, cmdids:[...]}] grouped, from the .2h editor model
+  if(!EDITOR||!EDITOR.provinces)return [];
+  const groups={};
+  for(const p of EDITOR.provinces){
+    if(p.off_map)continue;
+    for(const cm of p.commanders){
+      if(cm.moveto==null||cm.moveto===p.province)continue;
+      const k=p.province+'>'+cm.moveto;
+      (groups[k]=groups[k]||{from:p.province,to:cm.moveto,cmdids:[]}).cmdids.push(cm.cmdid);
+    }
+  }
+  return Object.values(groups);
+}
+
+function drawMoveArrows(tiles,v,cw,ch){
+  const R=RMAP.cur; if(!R)return;
+  const a=R.meta.anchors;
+  for(const mv of pendingMoves()){
+    const p1=a[mv.from], p2=a[mv.to];
+    if(!p1||!p2)continue;   // cross-plane or unknown — skip drawing
+    for(const [tx,ty] of tiles){
+      const x1=(p1[0]+tx*R.w)*v.z+v.x, y1=(p1[1]+ty*R.h)*v.z+v.y;
+      // use the shortest wrap image of the target relative to this source tile
+      let dx=p2[0]-p1[0], dy=p2[1]-p1[1];
+      if((R.meta.wrap||'').includes('h')){ if(dx>R.w/2)dx-=R.w; if(dx<-R.w/2)dx+=R.w; }
+      if((R.meta.wrap||'').includes('v')){ if(dy>R.h/2)dy-=R.h; if(dy<-R.h/2)dy+=R.h; }
+      const x2=x1+dx*v.z, y2=y1+dy*v.z;
+      if(Math.max(x1,x2)<-40||Math.max(y1,y2)<-40||Math.min(x1,x2)>cw+40||Math.min(y1,y2)>ch+40)continue;
+      const mx=(x1+x2)/2, my=(y1+y2)/2;
+      const nx=-(y2-y1), ny=x2-x1, nl=Math.hypot(nx,ny)||1;
+      const bx=mx+nx/nl*12, by=my+ny/nl*12;
+      mapCtx.strokeStyle='rgba(255,216,115,.9)'; mapCtx.lineWidth=2.5; mapCtx.lineCap='round';
+      mapCtx.beginPath(); mapCtx.moveTo(x1,y1); mapCtx.quadraticCurveTo(bx,by,x2,y2); mapCtx.stroke();
+      // arrowhead
+      const ang=Math.atan2(y2-by,x2-bx);
+      mapCtx.fillStyle='rgba(255,216,115,.95)';
+      mapCtx.beginPath();
+      mapCtx.moveTo(x2,y2);
+      mapCtx.lineTo(x2-10*Math.cos(ang-.4),y2-10*Math.sin(ang-.4));
+      mapCtx.lineTo(x2-10*Math.cos(ang+.4),y2-10*Math.sin(ang+.4));
+      mapCtx.closePath(); mapCtx.fill();
+      if(mv.cmdids.length>1){
+        mapCtx.font='700 10px Segoe UI,sans-serif'; mapCtx.textAlign='center';
+        mapCtx.strokeStyle='rgba(0,0,0,.85)'; mapCtx.lineWidth=3;
+        mapCtx.strokeText('×'+mv.cmdids.length,bx,by);
+        mapCtx.fillText('×'+mv.cmdids.length,bx,by);
+      }
+    }
+  }
+}
+
+// -- interactions --
+let dragging=false,dragMoved=false,lastMx=0,lastMy=0;
+mapCv.addEventListener('pointerdown',e=>{dragging=true;dragMoved=false;lastMx=e.clientX;lastMy=e.clientY;
+  mapCv.classList.add('dragging');mapCv.setPointerCapture(e.pointerId);});
+mapCv.addEventListener('pointerup',e=>{
+  dragging=false;mapCv.classList.remove('dragging');
+  if(!dragMoved)mapClick(e);
+});
+mapCv.addEventListener('pointermove',e=>{
+  if(dragging){
+    const dx=e.clientX-lastMx,dy=e.clientY-lastMy;
+    if(Math.abs(dx)+Math.abs(dy)>3)dragMoved=true;
+    RMAP.view.x+=dx;RMAP.view.y+=dy;lastMx=e.clientX;lastMy=e.clientY;
+    requestAnimationFrame(drawRealMap);
+  }else mapHover(e);
+});
+mapCv.addEventListener('pointerleave',()=>tt.style.display='none');
+mapCv.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const r=mapCv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  const f=Math.exp(-e.deltaY*.0012), v=RMAP.view;
+  const nz=Math.max(.05,Math.min(8,v.z*f));
+  v.x=mx-(mx-v.x)*(nz/v.z); v.y=my-(my-v.y)*(nz/v.z); v.z=nz;
+  requestAnimationFrame(drawRealMap);
+},{passive:false});
+
+function pidAt(e){
+  const R=RMAP.cur; if(!R)return null;
+  const r=mapCv.getBoundingClientRect(), v=RMAP.view;
+  let wx=(e.clientX-r.left-v.x)/v.z, wy=(e.clientY-r.top-v.y)/v.z;
+  const wrapH=(R.meta.wrap||'').includes('h'), wrapV=(R.meta.wrap||'').includes('v');
+  if(wrapH)wx=((wx%R.w)+R.w)%R.w; if(wrapV)wy=((wy%R.h)+R.h)%R.h;
+  if(wx<0||wy<0||wx>=R.w||wy>=R.h)return null;
+  const lid=R.ids[(wy|0)*R.w+(wx|0)];
+  return lid?R.meta.first_prov+lid-1:null;
+}
+
+function mapHover(e){
+  const gid=pidAt(e);
+  if(!gid){tt.style.display='none';return;}
+  const p=provById()[gid], R=RMAP.cur;
+  const name=p?p.name:'Unknown lands';
+  const own=p&&p.owner?((p.owner_name||('#'+p.owner))+(p.owner_confirmed?' ✓':'')):'independent / unseen';
+  const terr=p&&p.terrain?p.terrain.slice(0,4).join(', '):'';
+  const ac=R.armyCounts[gid]?`<br>⚔ ${R.armyCounts[gid]} of your units`:'';
+  const sg=(STATE.sighted&&STATE.sighted[gid]||[]).map(e=>
+    `<br><span style="color:#ff9a8a">⚔ ${e.count} sighted — ${esc(e.nation_name||('#'+e.nation))}</span>`).join('');
+  const rs=RMAP.reach&&RMAP.reach.set[gid]!=null?`<br>reach: ${RMAP.reach.set[gid]===0?'start':RMAP.reach.set[gid]+' step(s)'}`:'';
+  tt.innerHTML=`<b>${esc(name)}</b> <span class="muted">#${gid}</span><br>${esc(own)}`+
+    (terr?`<br><span class="muted">${esc(terr)}</span>`:'')+ac+sg+rs;
+  tt.style.display='block'; tt.style.left=(e.clientX+14)+'px'; tt.style.top=(e.clientY+14)+'px';
+}
+
+function mapClick(e){
+  const gid=pidAt(e);
+  if(RMAP.movePick){
+    const mp=RMAP.movePick; RMAP.movePick=null;
+    if(gid&&gid!==mp.fromGid){sendMove(mp.cmdids,gid);}
+    else{$('#mapHint').textContent='Move cancelled.';}
+    return;
+  }
+  if(!gid||RMAP.sel===gid){RMAP.sel=null;hidePanel();rebuildTint();return;}
+  RMAP.sel=gid; showPanel(gid); rebuildTint();
+}
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&RMAP.movePick){RMAP.movePick=null;$('#mapHint').textContent='Move cancelled.';}
+});
+
+function startMovePick(cmdids,fromGid){
+  if(EDITOR&&EDITOR.stale_turn){$('#mapHint').textContent='⚠ Orders file is from last turn — open your turn in Dominions once first.';return;}
+  RMAP.movePick={cmdids,fromGid};
+  $('#mapHint').textContent=`Click the destination province for ${cmdids.length} commander${cmdids.length===1?'':'s'} (Esc cancels)`;
+}
+async function sendMove(cmdids,target){
+  const orders=cmdids.map(c=>({cmdid:c,target}));
+  try{
+    const r=await fetch('/api/setmove',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({orders,based_mtime:EDITOR?EDITOR.mtime:null})});
+    const d=await r.json();
+    if(d.error){$('#mapHint').textContent='⚠ '+d.error;}
+    else{$('#mapHint').textContent=(target==null?'Move order cleared.':'Move order set.')+
+      (d.game_running?' Reload the turn in Dominions to see it.':'');}
+  }catch(e){$('#mapHint').textContent='⚠ '+e;}
+  await loadEditor();
+  if(RMAP.sel)showPanel(RMAP.sel);
+  drawRealMap();
+}
+
+function hidePanel(){$('#mapPanel').style.display='none';}
+function showPanel(gid){
+  const p=provById()[gid], R=RMAP.cur;
+  const host=$('#mapPanel'); host.style.display='block';
+  if(!p){host.innerHTML=`<h3>Unknown lands <span class="muted">#${gid}</span>
+    <button class="x" onclick="RMAP.sel=null;hidePanel();rebuildTint()">✕</button></h3>
+    <div class="muted small">You haven't scouted this province.</div>`;return;}
+  const oc=p.owner?colorForNation(p.owner):null;
+  const owner=p.owner?`<span class="dot" style="background:${oc}"></span>${esc(p.owner_name||('#'+p.owner))}${p.owner_confirmed?' <span class="tag" style="border-color:#4fbf7a;color:#8fdca0">✓</span>':''}`
+    :'<span class="muted">independent / unknown</span>';
+  const terr=(p.terrain||[]).map(t=>`<span class="badge">${t}</span>`).join('')||'';
+  const siteRows=(p.sites_info||[]).map(si=>{
+    const gems=Object.entries(si.gems||{}).map(([g,v])=>
+      `<span class="gem" title="${GEM_NAMES[g]||g}"><i style="background:${GEM_COLORS[g]||'#888'}"></i>${v}</span>`).join(' ');
+    return `<div class="small" style="padding:2px 0;display:flex;align-items:center;gap:6px">
+      ${si.throne_level?`<span style="color:#ffd873">♛${'★'.repeat(si.throne_level)}</span>`:''}
+      <span>${esc(si.name)}</span><span style="margin-left:auto;display:flex;gap:6px">${gems}</span></div>`;
+  }).join('');
+  const sitesHtml=siteRows?`<div style="margin-top:8px"><b class="small">Magic sites</b>${siteRows}</div>`:'';
+  let armyHtml='';
+  const ep=EDITOR&&EDITOR.provinces&&EDITOR.provinces.find(x=>x.province===gid);
+  if(ep&&ep.commanders.length){
+    const byId2=provById();
+    const rows=ep.commanders.map(cm=>{
+      const key='c'+cm.cmdid, open=EXPANDED.has(key);
+      const mv=cm.moveto!=null&&cm.moveto!==gid
+        ?`<span class="tag" style="border-color:#c9a24b;color:#ffd873">→ ${esc((byId2[cm.moveto]||{}).name||('#'+cm.moveto))}</span>
+          <button class="btn" style="padding:1px 7px;font-size:11px" onclick="event.stopPropagation();sendMove([${cm.cmdid}],null)">✕</button>`
+        :`<button class="btn" style="padding:1px 7px;font-size:11px" onclick="event.stopPropagation();startMovePick([${cm.cmdid}],${gid})">move</button>`;
+      let detail='';
+      if(open){
+        const sq=cm.squads.flatMap(s=>s.groups.map(g=>unitLine(g.type,g.count,g.name))).join('');
+        detail=`<div style="padding-left:14px">${sq||'<div class="small muted" style="padding:2px 0 6px">no troops attached</div>'}</div>`;
+      }
+      return `<div class="small cmd-x" style="padding:3px 4px;display:flex;align-items:center;gap:6px"
+          onclick="toggleCmd('${key}',()=>showPanel(${gid}))">
+        <span class="caret ${open?'open':''}">▶</span>${uspr(cm.type)}
+        <span style="flex:1">${esc(cm.name||cm.type_name)}
+        ${cm.total?`<span class="muted">· ${cm.total} troops</span>`:''}</span>${mv}</div>${detail}`;
+    }).join('');
+    const allIds=ep.commanders.map(c2=>c2.cmdid);
+    armyHtml=`<div style="margin-top:8px"><b class="small">Your forces</b>
+      ${allIds.length>1?`<button class="btn" style="padding:1px 8px;font-size:11px;margin-left:6px" onclick="startMovePick([${allIds}],${gid})">move all</button>`:''}
+      ${rows}</div>`;
+  } else if(STATE.army){const ap=STATE.army.provinces.find(x=>x.province===gid);
+    if(ap){armyHtml='<div style="margin-top:8px"><b class="small">Your forces</b>'+
+      ap.commanders.map((cm,i)=>{
+        const key='a'+(cm.cmdid||gid+'_'+i), open=EXPANDED.has(key);
+        const detail=open?`<div style="padding-left:14px">${cm.squads.map(s=>unitLine(s.type,s.count,s.name)).join('')||'<div class="small muted" style="padding:2px 0 6px">no troops attached</div>'}</div>`:'';
+        return `<div class="small cmd-x" style="padding:3px 4px;display:flex;align-items:center;gap:6px"
+            onclick="toggleCmd('${key}',()=>showPanel(${gid}))">
+          <span class="caret ${open?'open':''}">▶</span>${uspr(cm.type)}
+          <span style="flex:1">${esc(cm.name||cm.type_name)}
+          ${cm.troop_total?`<span class="muted">· ${cm.troop_total} troops</span>`:''}</span></div>${detail}`;
+      }).join('')+
+      (ap.loose.length?`<div class="small muted">+ ${ap.loose.reduce((a,s)=>a+s.count,0)} unattached</div>`:'')+'</div>';}}
+  let sightedHtml='';
+  const sg=STATE.sighted&&STATE.sighted[gid];
+  if(sg&&sg.length){
+    sightedHtml='<div style="margin-top:8px"><b class="small" style="color:#ff9a8a">Sighted forces</b>'+
+      sg.map(e=>{
+        const chips=e.types.map(t2=>`<span class="squad"><span class="cnt">${t2.count}×</span>${uspr(t2.type)} ${esc(t2.name||('#'+t2.type))}</span>`).join('');
+        const iffy=e.count===1?' <span class="muted">(unconfirmed)</span>':'';
+        return `<div class="small" style="padding:3px 0${e.count===1?';opacity:.6':''}"><span class="dot" style="background:${colorForNation(e.nation)}"></span>
+          <b>${esc(e.nation_name||('#'+e.nation))}</b> — ${e.count} unit${e.count===1?'':'s'}${e.commanders?` (${e.commanders} cmdr)`:''}${iffy}
+          <div class="squads" style="padding-left:0;margin-top:3px">${chips}</div></div>`;
+      }).join('')+'</div>';
+  }
+  const nb=(p.neighbours||[]).map(n=>{const np=provById()[n];
+    return `<span class="chip" onclick="jumpToProv(${n})">${np?esc(np.name):'#'+n}</span>`;}).join('');
+  const reachBtn=RMAP.cur.meta.plane===0?
+    `<button class="btn" style="margin-top:10px" onclick="mapReach(${gid})">Show reach from here</button>`:'';
+  const ev=p.description?`<details style="margin-top:8px"><summary class="small muted">Province history</summary>
+    <div class="desc">${esc(p.description)}</div></details>`:'';
+  host.innerHTML=`<h3>${esc(p.name)} <span class="muted">#${gid}</span>
+      <button class="x" onclick="RMAP.sel=null;hidePanel();rebuildTint()">✕</button></h3>
+    <div style="margin:4px 0">${owner}</div>
+    <div>${terr}</div>${sitesHtml}${armyHtml}${sightedHtml}
+    ${nb?`<div style="margin-top:8px"><b class="small">Neighbours</b><div class="filters">${nb}</div></div>`:''}
+    ${ev}${reachBtn}`;
+}
+
+function jumpToProv(gid){
+  const R=RMAP.cur; if(!R)return;
+  const a=R.meta.anchors[gid];
+  if(a){const v=RMAP.view,cw=mapCv.width/(window.devicePixelRatio||1),ch=mapCv.height/(window.devicePixelRatio||1);
+    v.x=cw/2-a[0]*v.z; v.y=ch/2-a[1]*v.z;}
+  RMAP.sel=gid; showPanel(gid); rebuildTint();
+}
+
+// -- reach overlay --
+let mapUnitTimer=null;
+$('#mapUnit').oninput=()=>{clearTimeout(mapUnitTimer);mapUnitTimer=setTimeout(async()=>{
+  const q=$('#mapUnit').value.trim(); if(q.length<2)return;
+  const r=await fetch(`/api/units?q=${encodeURIComponent(q)}`); const d=await r.json();
+  $('#mapUnitSel').innerHTML=d.units.slice(0,80).map(u=>
+    `<option value="${u.id}">${esc(u.name)} — move ${u.mapmove}</option>`).join('');
+  if(d.units.length)RMAP.unitId=d.units[0].id;
+},200);};
+$('#mapUnitSel').onchange=e=>{RMAP.unitId=e.target.value;};
+async function mapReach(gid){
+  if(!RMAP.unitId){$('#mapHint').textContent='Pick a unit in the toolbar first, then Show reach.';return;}
+  const r=await fetch(`/api/movement?id=${RMAP.unitId}&start=${gid}`); const rep=await r.json();
+  if(rep.error){$('#mapHint').textContent=rep.error;return;}
+  const set={}; rep.reachable.forEach(x=>set[x.province]=x.steps); set[gid]=0;
+  RMAP.reach={start:gid,set}; $('#mapReachClear').style.display='';
+  $('#mapHint').textContent=`${rep.unit} reaches ${rep.reachable_count} provinces from ${rep.start_name}`;
+  rebuildTint();
+}
+$('#mapReachClear').onclick=()=>{RMAP.reach=null;$('#mapReachClear').style.display='none';
+  $('#mapHint').textContent='drag to pan · scroll to zoom · click a province';rebuildTint();};
+
+// ---- DIGEST ----
+function renderDigest(){
+  const d=STATE.digest||{};
+  if(d.first_turn){
+    $('#digestTiles').innerHTML=`<div class="tile"><div class="k">Status</div><div class="v small">First archived turn — the digest compares against the previous turn once you play another one.</div></div>`;
+    ['dGain','dLoss','dEvents','dCmdGain','dCmdLoss'].forEach(id=>$('#'+id).innerHTML='<div class="empty">Nothing to compare yet.</div>');
+    return;
+  }
+  const t=d.totals||{};
+  $('#digestTiles').innerHTML=[
+    ['Provinces gained',t.gained||0],['Provinces lost',t.lost||0],
+    ['Other flips',t.flipped||0],['New events',t.events||0],
+    ['Commander Δ',(t.commanders_delta>0?'+':'')+(t.commanders_delta||0)],
+  ].map(([k,v])=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')+
+   `<div class="tile"><div class="k">Turn</div><div class="v">${d.prev_turn} → ${d.turn}</div></div>`;
+  const pl=(arr,cls)=>arr&&arr.length?arr.map(e=>
+    `<div style="padding:6px 0;border-bottom:1px solid var(--line-soft)">
+      <span class="pill ${cls}">${esc(e.name)}</span>
+      <span class="muted small"> #${e.id} · ${esc(e.from_name)} → ${esc(e.to_name)}</span></div>`).join('')
+    :'<div class="empty">None.</div>';
+  $('#dGain').innerHTML=pl(d.provinces_gained,'gain');
+  $('#dLoss').innerHTML=pl(d.provinces_lost,'loss');
+  const ev=d.new_events||[];
+  $('#dEvents').innerHTML=ev.length?ev.map(e=>
+    `<div style="padding:7px 0;border-bottom:1px solid var(--line-soft)">
+      <b>${esc(e.name)}</b> <span class="muted small">#${e.id}</span><br>
+      <span class="desc">${esc(e.event)}</span></div>`).join(''):'<div class="empty">No new province events.</div>';
+  const cg=d.commanders_gained||[],clo=d.commanders_lost||[];
+  $('#dCmdGain').innerHTML=cg.length?cg.map(n=>`<span class="badge cap">${esc(n)}</span>`).join(' '):'<div class="empty">None.</div>';
+  $('#dCmdLoss').innerHTML=clo.length?clo.map(n=>`<span class="badge">${esc(n)}</span>`).join(' '):'<div class="empty">None.</div>';
+}
+
+load();
+setInterval(async()=>{ // light auto-poll for new turns
+  try{const r=await fetch('/api/state');const s=await r.json();
+    if(s.loaded&&STATE&&(s.turn!==STATE.turn||s.gamename!==STATE.gamename||!STATE.loaded)){
+      const gameChanged=s.gamename!==STATE.gamename;
+      STATE=s;render();populateMoveProvs();
+      const m=await fetch('/api/map');const md=await m.json();if(!md.error){MAP=md;simRun=false;}
+      await loadEditor();
+      if(gameChanged){RMAP.runts={};RMAP.ready=false;RMAP.cur=null;RMAP.sel=null;RMAP.reach=null;initRealMap();}
+      else if(RMAP.ready){refreshArmyCounts();rebuildTint();}}
+  }catch(e){}
+},5000);
+</script>
+</body>
+</html>

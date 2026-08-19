@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dom6 Army Overlay</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{
+    --bg:#12141a; --surface:#1a1d26; --surface2:#20242f; --line:#2c3140;
+    --text:#e6e8ee; --muted:#8b93a7; --accent:#e0a83c; --accent2:#7aa2f7;
+    --good:#67c77b; --bad:#e06c75; --sel:#3a4362;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font:13px/1.45 "Segoe UI",system-ui,sans-serif;height:100%}
+  body{display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:8px;padding:8px 10px;
+    background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  header .title{font-weight:600;color:var(--accent)}
+  header .sub{color:var(--muted);font-size:12px}
+  .grow{flex:1}
+  .pill{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--surface2);
+    border:1px solid var(--line);color:var(--muted)}
+  .pill.warn{color:#f0b45c;border-color:#6b5527}
+  button{background:var(--surface2);border:1px solid var(--line);color:var(--text);
+    border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px}
+  button:hover{border-color:var(--accent)}
+  button.small{padding:2px 7px;font-size:11px}
+  main{flex:1;overflow-y:auto;padding:10px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  select,input[type=text],input[type=number]{background:var(--surface2);
+    border:1px solid var(--line);color:var(--text);border-radius:6px;padding:4px 8px;font-size:12px}
+  input[type=text]{flex:1;min-width:110px}
+  input[type=number]{width:56px}
+  .chips{display:flex;gap:5px;flex-wrap:wrap}
+  .chip{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--surface2);
+    border:1px solid var(--line);color:var(--muted);cursor:pointer;user-select:none}
+  .chip.on{color:var(--bg);background:var(--accent);border-color:var(--accent);font-weight:600}
+  .typebar{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+  .typechip{font-size:11px;padding:3px 8px;border-radius:6px;background:var(--surface2);
+    border:1px solid var(--line);cursor:pointer;user-select:none;
+    display:inline-flex;align-items:center;gap:5px}
+  img.spr{height:24px;max-width:44px;object-fit:contain;object-position:center bottom;
+    image-rendering:pixelated;flex:none;pointer-events:none}
+  .typechip img.spr{height:20px;max-width:36px}
+  .typechip b{color:var(--accent2)}
+  .typechip:hover{border-color:var(--accent2)}
+  .cmd{background:var(--surface);border:1px solid var(--line);border-radius:8px;
+    margin-bottom:8px;overflow:hidden}
+  .cmd-head{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;
+    background:var(--surface2)}
+  .cmd-head:hover{background:var(--sel)}
+  .cmd-head .nm{font-weight:600}
+  .cmd-head .ty{color:var(--muted);font-size:12px}
+  .cmd-head .cnt{margin-left:auto;color:var(--accent2);font-size:12px;white-space:nowrap}
+  .cmd-head .lead{color:var(--muted);font-size:11px;white-space:nowrap}
+  .cmd-head .lead.over{color:var(--bad)}
+  .cmd-head .movehint{display:none;color:var(--bg);background:var(--accent);
+    border-radius:5px;padding:1px 7px;font-size:11px;font-weight:600;white-space:nowrap}
+  body.has-sel .cmd-head:hover .movehint{display:inline}
+  .sq{padding:2px 10px 6px}
+  .sq-label{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px;
+    margin:4px 0 2px}
+  .grp{display:flex;align-items:center;gap:7px;padding:3px 7px;border-radius:6px;
+    cursor:pointer;user-select:none}
+  .grp:hover{background:var(--surface2)}
+  .grp.sel{background:var(--sel);outline:1px solid var(--accent2)}
+  .grp .n{min-width:34px;text-align:right;color:var(--accent2);font-weight:600}
+  .grp .badges{color:var(--muted);font-size:10px}
+  .grp .take{margin-left:auto;display:none;gap:4px;align-items:center}
+  .grp.sel .take{display:flex}
+  .grp .take input{width:48px;padding:1px 4px;font-size:11px}
+  footer{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line);
+    padding:8px 10px;display:none;gap:8px;align-items:center;flex-wrap:wrap}
+  body.has-sel footer{display:flex}
+  footer .selinfo{color:var(--accent);font-weight:600}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:64px;background:var(--surface2);
+    border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:12px;
+    box-shadow:0 4px 16px rgba(0,0,0,.5);opacity:0;transition:opacity .2s;pointer-events:none;
+    max-width:90%;z-index:50}
+  .toast.show{opacity:1}
+  .toast.err{border-color:var(--bad);color:var(--bad)}
+  .toast.ok{border-color:var(--good)}
+  .empty{color:var(--muted);text-align:center;padding:30px 10px}
+  .stalebar{background:#3a2b18;border-bottom:1px solid #6b5527;color:#f0b45c;
+    padding:8px 12px;font-size:12px;line-height:1.5}
+  .stalebar b{color:#ffd58a}
+  label.cb{display:flex;gap:5px;align-items:center;color:var(--muted);font-size:11px;cursor:pointer}
+  dialog{background:var(--surface);color:var(--text);border:1px solid var(--line);
+    border-radius:10px;max-width:420px;width:90%}
+  dialog::backdrop{background:rgba(0,0,0,.55)}
+  .bk{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:12px}
+  .bk .t{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <span class="title">⚔ Army Editor</span>
+  <span class="sub" id="meta">loading…</span>
+  <span class="pill warn" id="gameWarn" style="display:none" title="Changes won't appear until you reload the turn, and saving in-game will overwrite edits made here.">game running</span>
+  <div class="grow"></div>
+  <button class="small" id="undoBtn" title="Restore a backup of your orders file">↩ Undo</button>
+  <button class="small" id="refBtn">↻</button>
+</header>
+<div class="stalebar" id="staleWarn" style="display:none"></div>
+<main>
+  <div class="row">
+    <select id="provSel"></select>
+    <input type="text" id="q" placeholder="filter units by name…">
+  </div>
+  <div class="chips" id="traitChips" style="margin-bottom:8px"></div>
+  <div class="typebar" id="typebar"></div>
+  <div id="list"></div>
+</main>
+<footer>
+  <span class="selinfo" id="selInfo"></span>
+  <label class="cb"><input type="checkbox" id="newSquad"> as new squad</label>
+  <div class="grow"></div>
+  <span class="sub" style="color:var(--muted)">click a commander header to move</span>
+  <button class="small" id="clearSel">✕ clear</button>
+</footer>
+<div class="toast" id="toast"></div>
+<dialog id="bkDlg">
+  <h3 style="margin-top:0">Restore orders backup</h3>
+  <div id="bkList"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:10px">
+    <button id="bkClose">Close</button>
+  </div>
+</dialog>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let STATE=null, PROV=null;
+// selection: key "off" -> true. We track per-group chosen count; offs are taken first-N.
+let SEL={};          // groupKey -> {take:n, grp}
+const gkey=g=>g.ctx+':'+g.type;
+
+function syncBanner(){
+  const el=$('#staleWarn');
+  if(STATE && STATE.loaded && STATE.stale_turn){
+    el.innerHTML=`⚠ This orders file is from <b>turn ${STATE.turn}</b> but the game is on `+
+      `<b>turn ${STATE.trn_turn}</b> — edits made now would be discarded. `+
+      `Open your nation's turn in Dominions once (it writes the new turn's orders file), `+
+      `then come back here.`;
+    el.style.display='';
+  } else el.style.display='none';
+}
+
+function toast(msg, cls){
+  const t=$('#toast'); t.textContent=msg; t.className='toast show '+(cls||'');
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'), 3500);
+}
+
+async function load(keepSel){
+  try{
+    const r=await fetch('/api/editor'); STATE=await r.json();
+  }catch(e){ toast('server unreachable','err'); return; }
+  if(!STATE.loaded){ $('#list').innerHTML='<div class="empty">'+(STATE.message||'no data')+'</div>'; return; }
+  if(!keepSel) SEL={};
+  $('#meta').textContent=`${STATE.nation_name||('nation '+STATE.nationid)} · turn ${STATE.turn} · ${STATE.gamename}`;
+  $('#gameWarn').style.display=STATE.game_running?'':'none';
+  syncBanner();
+  const sel=$('#provSel'); const cur=PROV;
+  sel.innerHTML='';
+  STATE.provinces.filter(p=>!p.off_map).forEach(p=>{
+    const n=p.commanders.reduce((a,c)=>a+c.total,0)+p.unassigned.reduce((a,g)=>a+g.count,0);
+    const o=document.createElement('option'); o.value=p.province;
+    o.textContent=`${p.name} (${n} troops, ${p.commanders.length} cmdrs)`;
+    sel.appendChild(o);
+  });
+  if(cur && [...sel.options].some(o=>+o.value===+cur)) sel.value=cur;
+  PROV=+sel.value||null;
+  render();
+}
+
+function curProv(){ return STATE.provinces.find(p=>+p.province===+PROV); }
+
+function activeTraits(){ return $$('#traitChips .chip.on').map(c=>c.dataset.t); }
+
+function groupVisible(g){
+  const q=$('#q').value.trim().toLowerCase();
+  if(q && !g.name.toLowerCase().includes(q)) return false;
+  const tr=activeTraits();
+  if(tr.length && !tr.every(t=>g.badges.includes(t))) return false;
+  return true;
+}
+
+function render(){
+  const p=curProv();
+  const list=$('#list');
+  if(!p){ list.innerHTML='<div class="empty">no province selected</div>'; return; }
+
+  // trait chips from what's present
+  const traits=new Set();
+  const allGroups=[];
+  p.commanders.forEach(c=>c.squads.forEach(s=>s.groups.forEach(g=>{ g.ctx='s'+s.handle; allGroups.push(g); g.badges.forEach(b=>traits.add(b)); })));
+  p.unassigned.forEach(g=>{ g.ctx='u'; allGroups.push(g); g.badges.forEach(b=>traits.add(b)); });
+  const on=new Set(activeTraits());
+  $('#traitChips').innerHTML=[...traits].sort().map(t=>
+    `<span class="chip ${on.has(t)?'on':''}" data-t="${t}">${t}</span>`).join('');
+
+  // type summary bar: grab all of a type across the whole province
+  const byType={};
+  allGroups.forEach(g=>{ (byType[g.type]=byType[g.type]||{name:g.name,count:0,type:g.type}).count+=g.count; });
+  $('#typebar').innerHTML=Object.values(byType).sort((a,b)=>b.count-a.count).map(t=>
+    `<span class="typechip" data-type="${t.type}" title="select every ${t.name} in this province">${spr(t.type)}${t.name} <b>×${t.count}</b></span>`).join('');
+
+  // commander cards
+  let html='';
+  p.commanders.forEach(c=>{
+    const lead=c.leadership.normal+c.leadership.undead+c.leadership.magic;
+    const over=lead && c.total>lead;
+    html+=`<div class="cmd" data-cmdid="${c.cmdid}">
+      <div class="cmd-head" data-cmdid="${c.cmdid}" title="move selected units to ${c.name}">
+        ${spr(c.type)}<span class="nm">${esc(c.name)}</span><span class="ty">${esc(c.type_name)}</span>
+        <span class="movehint">⇩ move here</span>
+        <span class="lead ${over?'over':''}" title="troops led / leadership (normal+undead+magic)">${c.total}/${lead||'—'} led</span>
+        <span class="cnt">${c.total} troops · ${5-c.free_slots}/5 squads</span>
+      </div>`;
+    c.squads.forEach((s,i)=>{
+      const vis=s.groups.filter(groupVisible);
+      html+=`<div class="sq"><div class="sq-label">squad ${i+1}</div>`+
+        vis.map(g=>grpRow(g)).join('')+
+        (vis.length?'':'<div class="sq-label" style="opacity:.5">(filtered out)</div>')+`</div>`;
+    });
+    if(!c.squads.length) html+=`<div class="sq"><div class="sq-label" style="opacity:.6">no troops</div></div>`;
+    html+=`</div>`;
+  });
+  const un=p.unassigned.filter(groupVisible);
+  if(un.length){
+    html+=`<div class="cmd"><div class="cmd-head" style="cursor:default"><span class="nm" style="color:var(--muted)">Unassigned</span></div>
+      <div class="sq">`+un.map(g=>grpRow(g)).join('')+`</div></div>`;
+  }
+  list.innerHTML=html||'<div class="empty">no units here</div>';
+  updateSelUI();
+}
+
+function spr(type){
+  return `<img class="spr" src="/api/sprite?id=${type}" alt="" loading="lazy" onerror="this.remove()">`;
+}
+
+function grpRow(g){
+  const k=gkey(g), s=SEL[k];
+  return `<div class="grp ${s?'sel':''}" data-k="${k}" data-ctx="${g.ctx}" data-type="${g.type}">
+    <span class="n">×${g.count}</span>${spr(g.type)}<span>${esc(g.name)}</span>
+    <span class="badges">${g.badges.join(' · ')}</span>
+    <span class="take">take <input type="number" min="1" max="${g.count}" value="${s?s.take:g.count}"> of ${g.count}</span>
+  </div>`;
+}
+
+function findGroup(k){
+  const p=curProv(); if(!p) return null;
+  let found=null;
+  const test=g=>{ if(gkey(g)===k) found=g; };
+  p.commanders.forEach(c=>c.squads.forEach(s=>s.groups.forEach(test)));
+  p.unassigned.forEach(test);
+  return found;
+}
+
+function updateSelUI(){
+  const n=Object.values(SEL).reduce((a,s)=>a+s.take,0);
+  document.body.classList.toggle('has-sel', n>0);
+  $('#selInfo').textContent=n+' selected';
+}
+
+// ---- events ----
+$('#provSel').onchange=e=>{ PROV=+e.target.value; SEL={}; render(); };
+$('#q').oninput=render;
+$('#traitChips').onclick=e=>{
+  const c=e.target.closest('.chip'); if(!c) return;
+  c.classList.toggle('on'); render();
+};
+$('#typebar').onclick=e=>{
+  const c=e.target.closest('.typechip'); if(!c) return;
+  const ty=+c.dataset.type; const p=curProv(); if(!p) return;
+  const grab=g=>{ if(g.type===ty && groupVisible(g)) SEL[gkey(g)]={take:g.count, grp:g}; };
+  p.commanders.forEach(cm=>cm.squads.forEach(s=>s.groups.forEach(grab)));
+  p.unassigned.forEach(grab);
+  render();
+};
+$('#list').addEventListener('click', e=>{
+  const inp=e.target.closest('.take'); if(inp){ e.stopPropagation(); return; }
+  const row=e.target.closest('.grp');
+  if(row){
+    const k=row.dataset.k;
+    if(SEL[k]) delete SEL[k];
+    else { const g=findGroup(k); if(g) SEL[k]={take:g.count, grp:g}; }
+    render(); return;
+  }
+  const head=e.target.closest('.cmd-head');
+  if(head && head.dataset.cmdid && Object.keys(SEL).length){
+    moveTo(+head.dataset.cmdid);
+  }
+});
+$('#list').addEventListener('input', e=>{
+  const row=e.target.closest('.grp'); if(!row) return;
+  const k=row.dataset.k; const g=findGroup(k); if(!g||!SEL[k]) return;
+  let v=Math.max(1, Math.min(g.count, +e.target.value||1));
+  SEL[k].take=v; updateSelUI();
+});
+$('#clearSel').onclick=()=>{ SEL={}; render(); };
+$('#refBtn').onclick=()=>load(false);
+
+async function moveTo(cmdid){
+  const offs=[];
+  for(const [k,s] of Object.entries(SEL)){
+    const g=findGroup(k); if(!g) continue;
+    offs.push(...g.offs.slice(0, s.take));
+  }
+  if(!offs.length) return;
+  const body={based_mtime:STATE.mtime,
+    moves:[{offs, target_cmdid:cmdid, new_squad:$('#newSquad').checked}]};
+  let r;
+  try{ r=await (await fetch('/api/reassign',{method:'POST',
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)})).json(); }
+  catch(e){ toast('server unreachable','err'); return; }
+  if(r.error){ toast(r.error,'err'); if(r.stale) load(false); return; }
+  const warn=(r.warnings&&r.warnings.length)?(' — '+r.warnings.join('; ')):'';
+  toast(`moved ${offs.length} unit${offs.length>1?'s':''} ✓${warn}`+
+        (r.game_running?' (reload the turn in-game to see it)':''), 'ok');
+  $('#newSquad').checked=false;
+  SEL={};
+  load(false);
+}
+
+// ---- backups / undo ----
+$('#undoBtn').onclick=async ()=>{
+  const r=await (await fetch('/api/backups')).json();
+  const dlg=$('#bkDlg');
+  $('#bkList').innerHTML=(r.backups||[]).length? r.backups.map(b=>
+    `<div class="bk"><span>${esc(b.name)}</span><span class="t">${new Date(b.mtime*1000).toLocaleString()}</span>
+     <div class="grow" style="flex:1"></div><button class="small" data-bk="${esc(b.name)}">restore</button></div>`).join('')
+    : '<div class="empty">no backups yet</div>';
+  dlg.showModal();
+};
+$('#bkClose').onclick=()=>$('#bkDlg').close();
+$('#bkList').onclick=async e=>{
+  const b=e.target.closest('button[data-bk]'); if(!b) return;
+  const r=await (await fetch('/api/restore',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({backup:b.dataset.bk})})).json();
+  if(r.error){ toast(r.error,'err'); return; }
+  toast('restored '+b.dataset.bk,'ok'); $('#bkDlg').close(); load(false);
+};
+
+function esc(s){ return String(s??'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+load(false);
+setInterval(async ()=>{   // pick up game saves in the background
+  if(document.body.classList.contains('has-sel')) return;  // don't yank selection
+  const old=STATE&&STATE.mtime;
+  try{ const r=await fetch('/api/editor'); const s=await r.json();
+    if(s.loaded && old && Math.abs(s.mtime-old)>0.5){ STATE=s; toast('orders file changed — refreshed'); render(); syncBanner(); }
+    else if(s.loaded){
+      STATE.game_running=s.game_running; $('#gameWarn').style.display=s.game_running?'':'none';
+      // the .trn can advance without the .2h changing (new turn downloaded) — keep the
+      // turn-sync banner live so stale state shows up the moment it happens
+      STATE.stale_turn=s.stale_turn; STATE.trn_turn=s.trn_turn; syncBanner();
+    }
+  }catch(e){}
+}, 5000);
+</script>
+</body>
+</html>
