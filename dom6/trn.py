@@ -507,24 +507,50 @@ def build_sighted(data: bytes, unit_hp: dict, own_nation: int,
     return out
 
 
-def build_army(data: bytes, unit_hp: dict, own_nation: int = None) -> dict:
+def _main_section_end(all_units, min_run=1000, gap=4000):
+    """Offset where the main unit section ends.
+
+    The scanner also matches a ~5,800-entry table that opens every unit section of the
+    file, and each later section is a pre-battle snapshot of armies that fought this
+    turn. The first long run of matches belongs to the main section; return its last
+    offset (None when no such run exists, i.e. do not cut)."""
+    offs = sorted(u["off"] for u in all_units)
+    run_start = 0
+    for i in range(1, len(offs) + 1):
+        if i == len(offs) or offs[i] - offs[i - 1] > gap:
+            if i - run_start >= min_run:
+                return offs[i - 1]
+            run_start = i
+    return None
+
+
+def build_army(data: bytes, unit_hp: dict, own_nation: int = None,
+               known_commanders: set = None) -> dict:
     """Turn raw unit records into a per-province army model.
 
-    Returns, per province, the commanders present (with their led squads as
-    type×count) and any loose troops, plus your-vs-enemy split. Validated against a
-    known turn-2 army (Ind): Galafes → 12 Soldier Priest + 12 Archer Priest, etc.
+    Fixes over the original: (1) battle-section copies are dropped (only the main unit
+    section is used), (2) a record with
+    no squad is only a commander if it has an orders-table entry (or its id is in
+    known_commanders, e.g. the ids from the player's .2h); otherwise it is an unled
+    troop -> 'loose'. Known limit: a commander whose name could not be read has no
+    table entry and is treated as a troop unless listed in known_commanders.
     """
     parsed = parse_units(data, unit_hp)
     units = parsed["units"]
+    cutoff = _main_section_end(units)
+    if cutoff is not None:
+        units = [u for u in units if u["off"] <= cutoff]
     if own_nation is not None:
         units = [u for u in units if u["owner"] == own_nation]
     cmd_names = parsed["cmd_names"]
-
-    # index commanders by their cmdid
-    commanders = {}
+    known = known_commanders or set()
     for u in units:
-        if u["is_commander"] and u["cmdid"] is not None:
-            commanders[u["cmdid"]] = u
+        if u["is_commander"]:
+            cid = u["cmdid"]
+            real = cid is not None and (cid in cmd_names or cid in known)
+            if not real:
+                u["is_commander"] = False
+                u["leader_cmdid"] = None
 
     by_province = {}
     for u in units:
@@ -532,14 +558,12 @@ def build_army(data: bytes, unit_hp: dict, own_nation: int = None) -> dict:
         pb = by_province.setdefault(prov, {"province": prov, "commanders": [], "loose": {},
                                            "owners": {}})
         pb["owners"][u["owner"]] = pb["owners"].get(u["owner"], 0) + 1
-    # attach commanders
     for u in units:
         if u["is_commander"]:
             by_province[u["province"]]["commanders"].append({
                 "cmdid": u["cmdid"], "name": u.get("name"), "type": u["type"],
                 "owner": u["owner"], "hp": u["hp"], "squads": {},
             })
-    # attach troops to their commander's squad, else to loose
     for u in units:
         if u["is_commander"]:
             continue
